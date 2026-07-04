@@ -115,7 +115,7 @@ def crossTestDyn(state: State, scalaV: String): State = {
   val (out, _) =
     Project
       .extract(configured)
-      .runTask(cross / Test / test, configured)
+      .runTask(cross / Test / testFull, configured)
   out
 }
 
@@ -599,7 +599,7 @@ lazy val input3 = project
   )
   .disablePlugins(ScalafixPlugin)
 
-lazy val testSettings: Seq[Def.Setting[_]] = List(
+lazy val testSettings: Seq[Def.Setting[?]] = List(
   Test / parallelExecution := false,
   publish / skip := true,
   fork := true,
@@ -791,13 +791,14 @@ lazy val unit = project
     buildInfoPackage := "tests",
     Compile / resourceGenerators += InputProperties
       .resourceGenerator(input, input3),
-    Compile / compile :=
+    Compile / compile := Def.uncached(
       (Compile / compile)
         .dependsOn(
           input / Test / compile,
           input3 / Test / compile,
         )
-        .value,
+        .value
+    ),
     buildInfoKeys := Seq[BuildInfoKey](
       "sourceroot" -> (ThisBuild / baseDirectory).value,
       "targetDirectory" -> (Test / target).value,
@@ -828,9 +829,11 @@ lazy val slow = project
     Test / testOnly := (Test / testOnly)
       .dependsOn((`sbt-metals` / publishLocal), publishBinaryMtags)
       .evaluated,
-    Test / test := (Test / test)
-      .dependsOn(`sbt-metals` / publishLocal, publishBinaryMtags)
-      .value,
+    Test / testFull := Def.uncached(
+      (Test / testFull)
+        .dependsOn(`sbt-metals` / publishLocal, publishBinaryMtags)
+        .value
+    ),
   )
   .dependsOn(unit, `metals-mcp`)
 
